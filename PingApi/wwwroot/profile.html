@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f2">
+  <title>Hồ sơ bạn đọc · Thư viện Mộc</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=12">
+  <style>
+    .profile-page{min-height:100vh;padding:42px 0 70px}.profile-page-header{display:flex;align-items:center;justify-content:space-between;margin:0 auto 28px}.profile-page-header h1{margin:0;font:500 34px/1.2 var(--serif);color:var(--ink)}.profile-page-header .eyebrow{margin-bottom:10px}.profile-page-actions{display:flex;gap:18px;align-items:center}.profile-page-actions a{color:var(--green);font-size:11px;text-decoration:none}.profile-page-actions button{padding:10px 13px;border:1px solid var(--line);background:transparent;color:#677365;font:600 10px var(--sans);cursor:pointer}.profile-page .account-card{grid-template-columns:72px minmax(0,1fr);margin-top:0}.profile-page .account-history-grid{margin-top:18px}.profile-page-status{min-height:20px;color:#9a594d;font-size:11px;margin:0 0 10px}@media(max-width:680px){.profile-page{padding-top:28px}.profile-page-header{align-items:flex-start;gap:14px;flex-direction:column}.profile-page-header h1{font-size:30px}.profile-page .account-card{grid-template-columns:52px minmax(0,1fr)}}
+  </style>
+</head>
+<body>
+  <main class="profile-page section-wrap">
+    <header class="profile-page-header">
+      <div><p class="eyebrow"><span class="eyebrow-line"></span> TÀI KHOẢN THƯ VIỆN</p><h1>Hồ sơ bạn đọc</h1></div>
+      <div class="profile-page-actions"><a href="index.html">← Về thư viện</a><button id="profile-logout" type="button">Đăng xuất</button></div>
+    </header>
+    <p class="profile-page-status" id="profile-status" role="status"></p>
+    <section class="account-card" aria-labelledby="profile-name">
+      <div class="account-card-avatar" id="profile-avatar">M</div>
+      <div class="account-details" id="account-details">
+        <p class="eyebrow">THÔNG TIN CÁ NHÂN</p><h3 id="profile-name">Bạn đọc</h3>
+        <dl><div><dt>Email</dt><dd id="profile-email"></dd></div><div><dt>Số điện thoại</dt><dd id="profile-phone"></dd></div></dl>
+      </div>
+    </section>
+    <div class="account-history-grid">
+      <section class="account-history-card" id="view-history"><p class="eyebrow">GẦN ĐÂY</p><h3>Lịch sử xem sách</h3><ul id="view-history-list"><li>Đang tải lịch sử…</li></ul></section>
+      <section class="account-history-card" id="read-books"><p class="eyebrow">TỦ SÁCH CỦA BẠN</p><h3>Sách đã đọc</h3><p class="request-hint">Sách đã mượn và được thư viện ghi nhận trả.</p><ul id="read-books-list"><li>Đang tải danh sách…</li></ul></section>
+    </div>
+  </main>
+  <script src="profile.js?v=1" defer></script>
+</body>
+</html>

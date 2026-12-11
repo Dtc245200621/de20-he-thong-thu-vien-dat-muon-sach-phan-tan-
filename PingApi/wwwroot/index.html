@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
   <header class="topbar">
@@ -17,8 +17,19 @@
       <span class="brand-mark" aria-hidden="true">m</span><span>mộc<span class="brand-sub"> thư viện</span></span>
     </a>
     <div class="topbar-actions">
-      <a class="profile-button" href="login.html" aria-label="Đăng nhập tài khoản"><span class="avatar">↗</span><span class="profile-name">Đăng nhập</span></a>
-      <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Mở thanh điều hướng" aria-expanded="false" aria-controls="library-sidebar"><span></span><span></span><span></span></button>
+      <div class="profile-menu-wrap">
+        <a class="profile-button" id="profile-button" href="login.html" aria-label="Đăng nhập tài khoản"><span class="avatar">↗</span><span class="profile-name">Đăng nhập</span></a>
+      </div>
+      <div class="hamburger-menu-wrap">
+        <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Mở menu tài khoản và điều hướng" aria-expanded="false" aria-controls="library-sidebar account-popover"><span></span><span></span><span></span></button>
+        <div class="account-popover" id="account-popover" hidden>
+          <div class="popover-identity"><span class="avatar" id="popover-avatar">M</span><span><strong id="popover-name">Độc giả</strong><small id="popover-email"></small></span></div>
+          <a href="profile.html"><span class="account-menu-icon" aria-hidden="true">♟</span>Thông tin tài khoản</a>
+          <a href="profile.html#view-history"><span class="account-menu-icon" aria-hidden="true">▣</span>Lịch sử xem sách</a>
+          <a href="profile.html#read-books"><span class="account-menu-icon" aria-hidden="true">◷</span>Sách đã đọc</a>
+          <button type="button" id="account-logout" hidden><span class="account-menu-icon" aria-hidden="true">⏻</span>Đăng xuất</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -45,7 +56,7 @@
     </nav>
     <div class="sidebar-bottom">
       <div class="sidebar-help"><span class="help-icon">?</span><span class="sidebar-label"><strong>Cần hỗ trợ?</strong><small>Liên hệ thủ thư của bạn</small></span></div>
-      <a class="sidebar-account" href="login.html" data-sidebar-view="account"><span class="avatar">↗</span><span class="sidebar-label"><strong>Tài khoản</strong><small id="sidebar-account-caption">Đăng nhập thư viện</small></span><span class="sidebar-account-arrow">↗</span></a>
+      <a class="sidebar-account" href="login.html"><span class="avatar">↗</span><span class="sidebar-label"><strong>Tài khoản</strong><small id="sidebar-account-caption">Đăng nhập thư viện</small></span><span class="sidebar-account-arrow">↗</span></a>
     </div>
   </aside>
 
@@ -99,26 +110,14 @@
       <div id="request-list" class="request-list"></div>
     </section>
 
-    <section class="account-section section-wrap" id="my-account" hidden>
-      <div class="section-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span> TÀI KHOẢN THƯ VIỆN</p><h2>Hồ sơ bạn đọc</h2></div><span class="request-hint">Thông tin tài khoản đang đăng nhập</span></div>
-      <div class="account-card">
-        <div class="account-card-avatar" id="account-avatar">M</div>
-        <div class="account-details">
-          <p class="eyebrow">THÔNG TIN CÁ NHÂN</p>
-          <h3 id="account-name">Bạn đọc</h3>
-          <dl><div><dt>Email</dt><dd id="account-email"></dd></div><div><dt>Số điện thoại</dt><dd id="account-phone"></dd></div></dl>
-        </div>
-        <button class="account-logout" id="account-logout" type="button">Đăng xuất <span aria-hidden="true">↗</span></button>
-      </div>
-    </section>
   </main>
 
   <footer class="footer library-footer"><a class="brand footer-brand" href="#home"><span class="brand-mark">m</span><span>mộc<span class="brand-sub"> thư viện</span></span></a><span>Một góc yên bình dành cho những người yêu sách.</span><span class="footer-copy">© <span id="current-year"></span> Thư viện Mộc</span></footer>
 
   <dialog class="book-dialog" id="book-dialog" aria-labelledby="dialog-title"><button class="dialog-close" type="button" aria-label="Đóng">×</button><div id="dialog-content"></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=2" defer></script>
-  <script src="library-api.js?v=8" defer></script>
-  <script src="sidebar.js?v=4" defer></script>
+  <script src="app.js?v=5" defer></script>
+  <script src="library-api.js?v=15" defer></script>
+  <script src="sidebar.js?v=6" defer></script>
 </body>
 </html>

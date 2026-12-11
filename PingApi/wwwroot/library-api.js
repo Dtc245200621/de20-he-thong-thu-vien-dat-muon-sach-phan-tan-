@@ -9,6 +9,31 @@
   let apiReady = false;
   let requestStatusFilter = "all";
 
+  function readViews() {
+    try { const value = JSON.parse(localStorage.getItem(`library-view-history:${activeUserId}`) || "[]"); return Array.isArray(value) ? value : []; }
+    catch { return []; }
+  }
+  function renderViewHistory() {
+    const list = document.getElementById("view-history-list"), views = readViews();
+    if (!list) return;
+    list.innerHTML = views.length ? views.map(book => `<li>${escapeHTML(book.title)}<small>${escapeHTML(book.author)} · ${new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(new Date(book.viewedAt))}</small></li>`).join("") : "<li>Chưa xem cuốn sách nào.</li>";
+  }
+  function renderReadBooks(rows) {
+    const list = document.getElementById("read-books-list");
+    if (!list) return;
+    const readBooks = rows.filter(row => row.status === "Returned");
+    list.innerHTML = readBooks.length
+      ? readBooks.map(row => `<li>${escapeHTML(row.bookTitle)}<small>Đã trả thư viện · ${new Intl.DateTimeFormat("vi-VN").format(new Date(row.updatedAt))}</small></li>`).join("")
+      : "<li>Chưa có sách đã trả.</li>";
+  }
+  window.recordBookView = book => {
+    if (!activeUserId) return;
+    const views = readViews().filter(item => String(item.id) !== String(book.id));
+    views.unshift({ id: book.id, title: book.title, author: book.author, viewedAt: new Date().toISOString() });
+    try { localStorage.setItem(`library-view-history:${activeUserId}`, JSON.stringify(views.slice(0, 30))); } catch { }
+    renderViewHistory();
+  };
+
   async function api(path, options) {
     const response = await fetch(path, { credentials: "same-origin", ...options, headers: { "Content-Type": "application/json", ...(options?.headers || {}) } });
     if (!response.ok) {
@@ -27,6 +52,7 @@
   async function loadRequests() {
     if (!activeUserId) return;
     const rows = await api(`/users/${activeUserId}/reservations`);
+    renderReadBooks(rows);
     document.getElementById("request-count").textContent = rows.length;
     document.getElementById("pending-count").textContent = rows.filter(row => row.status === "Pending").length;
     document.getElementById("borrowed-count").textContent = rows.filter(row => row.status === "Borrowed").length;
@@ -55,13 +81,13 @@
     const items = await api("/books");
     if (!items.length) return;
     document.getElementById("hero-book-count").textContent = `${items.length} đầu sách`;
-    document.querySelector('.category[data-category="Tất cả"] span').textContent = items.length;
+    window.updateLibraryCategories([...new Set(items.map(item => item.category))].sort((a, b) => a.localeCompare(b, "vi")), items.length);
     bookIds.clear();
     books.splice(0, books.length, ...items.map((item, index) => {
       const id = index + 1;
       bookIds.set(String(id), item.id);
       return { id, title: item.title, author: item.author, category: item.category, year: item.publishedYear,
-        copies: item.availableCopies, total: item.totalCopies, cover: Number(item.coverKey) || id, tag: item.tag, description: item.description };
+        copies: item.availableCopies, total: item.totalCopies, cover: item.coverKey || id, tag: item.tag, description: item.description };
     }));
     renderBooks();
   }
@@ -88,32 +114,29 @@
       if (sessionResponse.ok) {
         const session = await sessionResponse.json();
         activeUserId = session.id;
+        if (session.role === "Admin") { location.replace("admin.html"); return; }
+        if (session.role === "Librarian") { location.replace("librarian.html"); return; }
         document.querySelectorAll(".staff-nav").forEach(node => node.hidden = !["Librarian", "Admin"].includes(session.role));
         document.querySelectorAll(".admin-nav").forEach(node => node.hidden = session.role !== "Admin");
         localStorage.setItem("library-user-id", activeUserId);
         userPicker.hidden = true;
-        const accountSection = document.getElementById("my-account");
-        accountSection.hidden = false;
-        document.getElementById("account-avatar").textContent = session.name.trim().charAt(0).toUpperCase();
-        document.getElementById("account-name").textContent = session.name;
-        document.getElementById("account-email").textContent = session.email;
-        document.getElementById("account-phone").textContent = session.phone || "Chưa cập nhật";
         const profile = document.querySelector(".profile-button");
-        profile.href = "#my-requests";
+        profile.href = "profile.html";
         profile.querySelector(".profile-name").textContent = session.name;
         profile.querySelector(".avatar").textContent = session.name.trim().charAt(0).toUpperCase();
-        profile.setAttribute("aria-label", `Đăng xuất ${session.name}`);
+        profile.setAttribute("aria-label", `Tài khoản ${session.name}`);
+        document.getElementById("popover-name").textContent = session.name;
+        document.getElementById("popover-email").textContent = session.email;
+        document.getElementById("popover-avatar").textContent = session.name.trim().charAt(0).toUpperCase();
+        document.getElementById("account-logout").hidden = false;
+        renderViewHistory();
         const account = document.querySelector(".sidebar-account");
-        account.href = "#my-account";
+        account.href = "profile.html";
         account.querySelector(".avatar").textContent = session.name.trim().charAt(0).toUpperCase();
         document.getElementById("sidebar-account-caption").textContent = session.email;
         const logout = async () => {
           try { await api("/auth/logout", { method: "POST" }); } finally { localStorage.removeItem("library-user-id"); location.assign("index.html"); }
         };
-        profile.addEventListener("click", async event => {
-          event.preventDefault();
-          await logout();
-        });
         document.getElementById("account-logout").addEventListener("click", logout);
         await loadRequests();
         setInterval(() => loadRequests().catch(() => {}), 3000);

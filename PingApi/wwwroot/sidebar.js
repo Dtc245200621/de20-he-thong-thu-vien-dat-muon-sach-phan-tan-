@@ -2,11 +2,13 @@
   const sidebar = document.getElementById("library-sidebar");
   const toggle = document.getElementById("sidebar-toggle");
   const scrim = document.getElementById("sidebar-scrim");
+  const accountMenu = document.getElementById("account-popover");
   const links = [...sidebar.querySelectorAll("[data-sidebar-view]")];
   if (window.innerWidth > 680) {
-    const expanded = window.innerWidth > 1000;
-    toggle.setAttribute("aria-expanded", String(expanded));
-    toggle.setAttribute("aria-label", expanded ? "Thu gọn thanh điều hướng" : "Mở rộng thanh điều hướng");
+    document.body.classList.remove("sidebar-collapsed");
+    if (window.innerWidth <= 1000) document.body.classList.add("sidebar-expanded");
+    toggle.setAttribute("aria-expanded", "true");
+    toggle.setAttribute("aria-label", "Thanh điều hướng luôn mở");
   }
 
   function setOpen(open) {
@@ -16,11 +18,10 @@
       toggle.setAttribute("aria-label", open ? "Đóng thanh điều hướng" : "Mở thanh điều hướng");
       scrim.hidden = !open;
     } else {
-      document.body.classList.remove("sidebar-open");
-      document.body.classList.toggle("sidebar-collapsed", !open && window.innerWidth > 1000);
-      document.body.classList.toggle("sidebar-expanded", open && window.innerWidth <= 1000);
-      toggle.setAttribute("aria-expanded", String(open));
-      toggle.setAttribute("aria-label", open ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng");
+      document.body.classList.remove("sidebar-open", "sidebar-collapsed");
+      document.body.classList.toggle("sidebar-expanded", window.innerWidth <= 1000);
+      toggle.setAttribute("aria-expanded", "true");
+      toggle.setAttribute("aria-label", "Thanh điều hướng luôn mở");
       scrim.hidden = true;
     }
   }
@@ -45,21 +46,37 @@
       window.setFavoritesView(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-    setOpen(false);
+    if (window.innerWidth <= 680) setOpen(false);
   }
 
   links.forEach(link => link.addEventListener("click", event => { event.preventDefault(); activate(link); }));
-  toggle.addEventListener("click", () => setOpen(toggle.getAttribute("aria-expanded") !== "true"));
+  toggle.addEventListener("click", () => {
+    const openMenu = accountMenu.hidden;
+    if (window.innerWidth <= 680) setOpen(!document.body.classList.contains("sidebar-open"));
+    else setOpen(true);
+    accountMenu.hidden = !openMenu;
+    toggle.setAttribute("aria-expanded", String(openMenu));
+  });
   scrim.addEventListener("click", () => setOpen(false));
-  document.addEventListener("keydown", event => { if (event.key === "Escape") setOpen(false); });
+  document.addEventListener("click", event => {
+    if (!event.target.closest(".hamburger-menu-wrap")) {
+      accountMenu.hidden = true;
+      if (window.innerWidth > 680) toggle.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") { setOpen(false); accountMenu.hidden = true; }
+  });
   window.addEventListener("resize", () => {
     if (window.innerWidth > 680) {
-      document.body.classList.remove("sidebar-open"); scrim.hidden = true;
-      const expanded = !document.body.classList.contains("sidebar-collapsed");
-      toggle.setAttribute("aria-expanded", String(expanded));
-      toggle.setAttribute("aria-label", expanded ? "Thu gọn thanh điều hướng" : "Mở rộng thanh điều hướng");
+      document.body.classList.remove("sidebar-open", "sidebar-collapsed");
+      document.body.classList.toggle("sidebar-expanded", window.innerWidth <= 1000);
+      scrim.hidden = true;
+      toggle.setAttribute("aria-expanded", "true");
+      toggle.setAttribute("aria-label", "Thanh điều hướng luôn mở");
     } else {
       document.body.classList.remove("sidebar-collapsed", "sidebar-expanded");
+      accountMenu.hidden = true;
       toggle.setAttribute("aria-expanded", "false"); toggle.setAttribute("aria-label", "Mở thanh điều hướng"); scrim.hidden = true;
     }
   });

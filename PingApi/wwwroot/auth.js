@@ -47,7 +47,7 @@ document.getElementById("login-form").addEventListener("submit", async event => 
   try {
     const result = await postJson("/auth/login", { identifier: identifier.value.trim(), password: document.getElementById("password").value, rememberMe: document.getElementById("remember").checked });
     localStorage.setItem("library-user-id", result.user.id);
-    window.location.assign("index.html");
+    window.location.assign(result.role === "Admin" ? "admin.html" : result.role === "Librarian" ? "librarian.html" : "index.html");
   } catch (error) { feedback.textContent = error.message; }
   finally { setBusy(form, false); }
 });
@@ -87,6 +87,7 @@ if (resetToken) {
   document.querySelector("#reset-view .auth-intro").textContent = "Liên kết đã được xác nhận. Nhập email tài khoản và mật khẩu mới.";
   document.querySelector("#reset-view .reset-help").hidden = true;
   document.getElementById("new-password-form").hidden = false;
+  document.getElementById("reset-account-email").value = new URLSearchParams(location.search).get("email") || "";
   document.getElementById("reset-account-email").focus();
 }
 document.getElementById("auth-year").textContent = new Date().getFullYear();

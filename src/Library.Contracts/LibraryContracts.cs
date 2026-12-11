@@ -7,7 +7,8 @@ public enum ReservationStatus
     Rejected,
     Borrowed,
     Returned,
-    Cancelled
+    Cancelled,
+    Lost
 }
 
 public static class RoleNames
@@ -27,14 +28,22 @@ public sealed record BookDto(
     int TotalCopies,
     string CoverKey,
     string Tag,
-    string Description);
+    string Description,
+    string Isbn = "",
+    string Publisher = "",
+    string Language = "",
+    decimal CoverPrice = 0,
+    bool IsHidden = false);
 
 public sealed record UserDto(Guid Id, string Name, string Email, string Phone);
 
 public sealed record CreateReservationRequest(Guid UserId, Guid BookId);
 public sealed record RegisterUserRequest(string Name, string Email, string Phone, string Password);
-public sealed record BookWriteRequest(string Title, string Author, string Category, int PublishedYear, int TotalCopies, string CoverKey, string Tag, string Description);
-public sealed record ReaderAdminDto(Guid Id, string Name, string Email, string Phone, string Role, bool IsActive);
+public sealed record BookWriteRequest(string Title, string Author, string Category, int PublishedYear, int TotalCopies, string CoverKey, string Tag, string Description, string Isbn = "", string Publisher = "", string Language = "", decimal CoverPrice = 0, bool IsHidden = false);
+public sealed record ReaderAdminDto(Guid Id, string Name, string Email, string Phone, string Role, bool IsActive, string StudentCode, string ClassName, string ReaderType, string LibraryCardNumber, DateTimeOffset? LibraryCardIssuedAt, DateTimeOffset? LibraryCardExpiresAt, string CardStatus, string LockedReason, DateOnly? DateOfBirth, string PhotoUrl, string Department, string Address, int MaximumLoans, int LoanDays, int CurrentLoans, decimal OutstandingFine);
+public sealed record AdminReaderWriteRequest(string Name, string Email, string Phone, string StudentCode, string ClassName, string ReaderType, DateOnly? DateOfBirth = null, string PhotoUrl = "", string Department = "", string Address = "");
+public sealed record AdminReaderCreateRequest(string Name, string Email, string Phone, string StudentCode, string ClassName, string ReaderType, string Password, DateOnly? DateOfBirth = null, string PhotoUrl = "", string Department = "", string Address = "");
+public sealed record LibraryCardDto(Guid Id, Guid ReaderId, string CardNumber, string Status, DateTimeOffset IssuedAt, DateTimeOffset ExpiresAt, string StatusReason, DateTimeOffset CreatedAt, DateTimeOffset? ClosedAt);
 public sealed record LibraryStatisticsDto(int BookTitles, int TotalCopies, int AvailableCopies, int Readers, int PendingRequests, int ActiveLoans, int OverdueLoans, IReadOnlyList<PopularBookDto> PopularBooks);
 public sealed record PopularBookDto(Guid BookId, string Title, int LoanCount);
 
@@ -47,9 +56,18 @@ public sealed record ReservationDto(
     ReservationStatus Status,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    DateTimeOffset? DueAt);
+    DateTimeOffset? DueAt,
+    int RenewalCount = 0,
+    decimal FineAmount = 0,
+    decimal FinePaidAmount = 0,
+    decimal FineWaivedAmount = 0,
+    string FineWaiverReason = "");
 
-public sealed record ReaderStatusRequest(bool IsActive);
+public sealed record ReaderStatusRequest(bool IsActive, string Reason = "");
+public sealed record BookVisibilityRequest(bool IsHidden);
+public sealed record ReaderCardRequest(string Action, string Reason = "");
+public sealed record FinePaymentRequest(decimal Amount, string Note = "");
+public sealed record FineWaiverRequest(decimal Amount, string Reason);
 
 public sealed record ReservationRequestedMessage(Guid ReservationId, Guid BookId);
 

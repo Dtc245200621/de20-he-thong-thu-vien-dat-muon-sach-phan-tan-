@@ -14,6 +14,11 @@ public sealed class Book
     public required string CoverKey { get; set; }
     public required string Tag { get; set; }
     public required string Description { get; set; }
+    public string Isbn { get; set; } = "";
+    public string Publisher { get; set; } = "";
+    public string Language { get; set; } = "";
+    public decimal CoverPrice { get; set; }
+    public bool IsHidden { get; set; }
     public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>();
 }
 
@@ -28,7 +33,32 @@ public sealed class LibraryUser
     public string? PasswordHash { get; set; }
     public string? PasswordResetTokenHash { get; set; }
     public DateTimeOffset? PasswordResetExpiresAt { get; set; }
+    public string StudentCode { get; set; } = "";
+    public string ClassName { get; set; } = "";
+    public string ReaderType { get; set; } = "Student";
+    public string LibraryCardNumber { get; set; } = "";
+    public DateTimeOffset? LibraryCardExpiresAt { get; set; }
+    public string LockedReason { get; set; } = "";
+    public DateOnly? DateOfBirth { get; set; }
+    public string PhotoUrl { get; set; } = "";
+    public string Department { get; set; } = "";
+    public string Address { get; set; } = "";
     public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>();
+    public ICollection<LibraryCard> Cards { get; set; } = new List<LibraryCard>();
+}
+
+public sealed class LibraryCard
+{
+    public Guid Id { get; set; }
+    public Guid ReaderId { get; set; }
+    public LibraryUser Reader { get; set; } = null!;
+    public required string CardNumber { get; set; }
+    public required string Status { get; set; }
+    public DateTimeOffset IssuedAt { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
+    public string StatusReason { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? ClosedAt { get; set; }
 }
 
 public sealed class Reservation
@@ -42,6 +72,11 @@ public sealed class Reservation
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public DateTimeOffset? DueAt { get; set; }
+    public int RenewalCount { get; set; }
+    public decimal FineAmount { get; set; }
+    public decimal FinePaidAmount { get; set; }
+    public decimal FineWaivedAmount { get; set; }
+    public string FineWaiverReason { get; set; } = "";
 }
 
 public sealed class OutboxMessage

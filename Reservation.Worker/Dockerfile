@@ -10,7 +10,7 @@ COPY Reservation.Worker/ Reservation.Worker/
 WORKDIR /src/Reservation.Worker
 RUN dotnet publish Reservation.Worker.csproj -c Release -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/runtime:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "Reservation.Worker.dll"]

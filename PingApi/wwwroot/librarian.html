@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bàn nghiệp vụ thủ thư · Mộc</title>
+  <link rel="stylesheet" href="management.css?v=3">
+</head>
+<body class="librarian-page">
+  <aside class="desk-rail"><a class="desk-logo" href="librarian.html">M<span>ỘC</span></a><p>NGHIỆP VỤ</p><a class="selected" href="#reservations">Phiếu mượn</a><a href="#books">Danh mục sách</a><div class="rail-bottom">THỦ THƯ<br><small>Ca trực hôm nay</small></div></aside>
+  <main class="desk-main">
+    <header class="desk-header"><div><span class="kicker">BÀN LÀM VIỆC / THỦ THƯ</span><h1>Chào ca trực, <span id="staff-name">Thủ thư</span></h1></div><div class="staff-actions"><button id="staff-logout" class="plain-button" type="button">Đăng xuất</button><a class="outline-link" href="index.html">← Về trang đọc sách</a></div></header>
+    <section class="desk-intro"><div><p class="kicker">HÔM NAY TẠI THƯ VIỆN</p><h2>Phiếu mượn cần bạn xử lý.</h2><p>Kiểm tra yêu cầu đặt sách, xác nhận lúc giao và nhận lại sách.</p></div><div class="desk-stamp">BÀN<br>THỦ THƯ</div></section>
+    <p id="notice" class="desk-notice" role="status"></p>
+    <section id="reservations" class="desk-panel"><div class="panel-title"><div><span class="kicker">THEO DÕI LƯU THÔNG</span><h2>Phiếu đặt và mượn</h2></div><div class="desk-controls"><select id="reservation-filter" aria-label="Lọc trạng thái"><option value="">Tất cả trạng thái</option><option>Pending</option><option>Reserved</option><option>Borrowed</option><option>Returned</option><option>Rejected</option><option>Cancelled</option></select><button id="reload-reservations" class="ink-button">Cập nhật phiếu</button></div></div><div class="table-scroll"><table><thead><tr><th>BẠN ĐỌC</th><th>ĐẦU SÁCH</th><th>TRẠNG THÁI</th><th>HẠN TRẢ</th><th>NGHIỆP VỤ</th></tr></thead><tbody id="reservation-rows"></tbody></table></div></section>
+    <section id="books" class="desk-panel books-panel"><div class="panel-title"><div><span class="kicker">BIÊN MỤC</span><h2>Danh mục sách</h2></div><span class="panel-note">Thêm đầu sách hoặc cập nhật thông tin hiện có.</span></div><form id="book-form" class="book-form"><input type="hidden" name="id"><label>Tên sách<input name="title" placeholder="Tên sách" required></label><label>Tác giả<input name="author" placeholder="Tác giả" required></label><label>Thể loại<input name="category" placeholder="Thể loại" required></label><label>Năm xuất bản<input name="publishedYear" type="number" placeholder="2026" required></label><label>Tổng số bản<input name="totalCopies" type="number" min="0" placeholder="0" required></label><input name="coverKey" placeholder="Mã bìa"><input name="tag" placeholder="Nhãn"><input name="description" placeholder="Mô tả ngắn"><div class="form-actions"><button class="ink-button">Lưu đầu sách</button><button type="reset" class="plain-button">Xóa biểu mẫu</button></div></form><div class="table-scroll"><table><thead><tr><th>ĐẦU SÁCH</th><th>THỂ LOẠI</th><th>CÒN / TỔNG</th><th>CHỈNH SỬA</th></tr></thead><tbody id="book-rows"></tbody></table></div></section>
+  </main>
+  <script src="management.js?v=5" defer></script>
+</body></html>

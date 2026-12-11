@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f2">
+  <title>Yêu cầu mượn sách — Thư viện Mộc</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="request.css?v=1">
+  <script src="request.js?v=1" defer></script>
+</head>
+<body>
+  <header class="request-topbar">
+    <a class="brand" href="index.html"><span class="brand-mark">m</span><span>mộc<span class="brand-sub"> thư viện</span></span></a>
+    <a class="back-link" href="index.html">← Quay lại thư viện</a>
+  </header>
+  <main class="request-page">
+    <section class="request-card" aria-labelledby="page-title">
+      <p class="eyebrow"><span></span> TỦ SÁCH CỦA BẠN</p>
+      <h1 id="page-title">Yêu cầu mượn sách</h1>
+      <p class="intro">Xem lại cuốn sách bạn đã chọn trước khi gửi yêu cầu đến thư viện.</p>
+      <div id="book-summary" class="book-summary" aria-live="polite"><p>Đang tải thông tin sách…</p></div>
+      <div id="account-state" class="account-state" hidden></div>
+      <button id="submit-request" class="submit-request" type="button" disabled>Gửi yêu cầu <span>→</span></button>
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+      <a id="return-link" class="return-link" href="index.html" hidden>Tiếp tục khám phá sách</a>
+    </section>
+  </main>
+</body>
+</html>
