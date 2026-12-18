@@ -1,6 +1,30 @@
 (() => {
   const $ = selector => document.querySelector(selector);
   const notice = $("#notice");
+  const adminRail = $(".admin-rail");
+  if (adminRail) {
+    const menuButton = document.createElement("button");
+    menuButton.type = "button";
+    menuButton.className = "admin-menu-toggle";
+    menuButton.setAttribute("aria-label", "Mở menu quản trị");
+    menuButton.setAttribute("aria-expanded", "false");
+    menuButton.textContent = "☰";
+    $(".admin-header")?.prepend(menuButton);
+    const scrim = document.createElement("button");
+    scrim.type = "button";
+    scrim.className = "admin-menu-scrim";
+    scrim.setAttribute("aria-label", "Đóng menu quản trị");
+    document.body.append(scrim);
+    const setMenuOpen = open => {
+      document.body.classList.toggle("admin-menu-open", open);
+      menuButton.setAttribute("aria-expanded", String(open));
+      menuButton.setAttribute("aria-label", open ? "Đóng menu quản trị" : "Mở menu quản trị");
+    };
+    menuButton.addEventListener("click", () => setMenuOpen(!document.body.classList.contains("admin-menu-open")));
+    scrim.addEventListener("click", () => setMenuOpen(false));
+    adminRail.querySelectorAll("a").forEach(link => link.addEventListener("click", () => setMenuOpen(false)));
+    document.addEventListener("keydown", event => { if (event.key === "Escape") setMenuOpen(false); });
+  }
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
   const api = async (url, options = {}) => {
     const response = await fetch(url, { credentials: "same-origin", headers: { "Content-Type": "application/json" }, ...options });
@@ -63,7 +87,8 @@
       const overdue = row.status === "Borrowed" && row.dueAt && new Date(row.dueAt).getTime() < now;
       const fineBalance = Math.max(0, Number(row.fineAmount || 0) - Number(row.finePaidAmount || 0) - Number(row.fineWaivedAmount || 0));
       let actions = "—";
-      if (row.status === "Reserved") actions = `<button data-action="borrow" data-id="${row.id}">Giao sách</button>`;
+      if (row.status === "Pending") actions = `<button data-action="approve" data-id="${row.id}">Duyệt</button> <button data-action="reject" data-id="${row.id}">Từ chối</button>`;
+      else if (row.status === "Reserved") actions = `<button data-action="borrow" data-id="${row.id}">Giao sách</button> <button data-action="cancel" data-id="${row.id}">Hủy giữ</button>`;
       else if (row.status === "Borrowed") actions = `<button data-action="return" data-id="${row.id}">Nhận trả</button> <button data-action="renew" data-id="${row.id}">Gia hạn</button>${overdue ? ` <button data-action="remind" data-id="${row.id}">Nhắc trả</button>` : ""}`;
       if (fineBalance > 0) actions += ` <button data-action="payment" data-id="${row.id}" data-balance="${fineBalance}">Thu ${fineBalance.toLocaleString("vi-VN")}đ</button> <button data-action="waive" data-id="${row.id}" data-balance="${fineBalance}">Miễn giảm</button>`;
       return `<tr><td>${escapeHtml(row.userName)}</td><td>${escapeHtml(row.bookTitle)}<small><br>Phạt ${Number(row.fineAmount || 0).toLocaleString("vi-VN")}đ · Đã nộp ${Number(row.finePaidAmount || 0).toLocaleString("vi-VN")}đ · Đã miễn ${Number(row.fineWaivedAmount || 0).toLocaleString("vi-VN")}đ</small></td><td>${overdue ? "Quá hạn" : labels[row.status] || escapeHtml(row.status)}${row.renewalCount ? `<small><br>Đã gia hạn ${row.renewalCount} lần</small>` : ""}${row.fineWaiverReason ? `<small><br>Lý do miễn: ${escapeHtml(row.fineWaiverReason)}</small>` : ""}</td><td>${row.dueAt ? new Date(row.dueAt).toLocaleDateString("vi-VN") : "—"}</td><td>${actions}</td></tr>`;
@@ -73,6 +98,12 @@
     const status = $("#reservation-filter")?.value || "";
     allReservations = await api("/staff/reservations" + (status && status !== "Overdue" ? `?status=${encodeURIComponent(status)}` : ""));
     renderReservations();
+  }
+  function renderDirectLoanChoices() {
+    const readers = $("#direct-loan-reader"), books = $("#direct-loan-book");
+    if (!readers || !books) return;
+    readers.innerHTML = '<option value="">Chọn bạn đọc</option>' + allReaders.filter(reader => reader.isActive && reader.cardStatus === "Active" && reader.outstandingFine <= 0 && reader.currentLoans < reader.maximumLoans).map(reader => `<option value="${reader.id}">${escapeHtml(reader.name)} · ${escapeHtml(reader.libraryCardNumber)}</option>`).join("");
+    books.innerHTML = '<option value="">Chọn đầu sách</option>' + allBooks.filter(book => !book.isHidden && book.availableCopies > 0).map(book => `<option value="${book.id}">${escapeHtml(book.title)} · còn ${book.availableCopies}</option>`).join("");
   }
   async function loadStats() {
     const stats = await api("/admin/statistics");
@@ -270,13 +301,36 @@
   $("#reload-reservations")?.addEventListener("click", () => loadReservations().then(() => say("Đã cập nhật phiếu mượn trả.")).catch(error => say(error.message, true)));
   $("#reservation-filter")?.addEventListener("change", () => loadReservations().catch(error => say(error.message, true)));
   if ($("#reservation-filter") && !$("#reservation-filter [value=Overdue]")) $("#reservation-filter").add(new Option("Quá hạn", "Overdue"));
+  const adminRoute = new URLSearchParams(location.search);
+  if ($("#reservation-filter") && ["Pending", "Reserved", "Borrowed", "Returned", "Rejected", "Cancelled"].includes(adminRoute.get("status"))) $("#reservation-filter").value = adminRoute.get("status");
+  if (adminRoute.get("newLoan") === "1" && $("#direct-loan-form")) $("#direct-loan-form").hidden = false;
+  $("#direct-loan-open")?.addEventListener("click", () => { $("#direct-loan-form").hidden = false; });
+  $("#direct-loan-cancel")?.addEventListener("click", () => { $("#direct-loan-form").hidden = true; });
+  $("#direct-loan-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    try {
+      const dueDate = $("#direct-loan-due").value || null;
+      await api("/admin/reservations/direct", { method: "POST", body: JSON.stringify({ userId: $("#direct-loan-reader").value, bookId: $("#direct-loan-book").value, dueDate }) });
+      event.currentTarget.reset(); event.currentTarget.hidden = true;
+      say("Đã tạo phiếu mượn tại quầy.");
+      await Promise.all([loadReservations(), loadBooks()]); renderDirectLoanChoices();
+    } catch (error) { say(error.message, true); }
+  });
+  $("#reservation-export")?.addEventListener("click", () => {
+    const quote = value => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const rows = [["Bạn đọc", "Đầu sách", "Trạng thái", "Ngày tạo", "Hạn trả", "Tiền phạt", "Đã nộp", "Đã miễn"], ...allReservations.map(row => [row.userName, row.bookTitle, row.status, new Date(row.createdAt).toLocaleString("vi-VN"), row.dueAt ? new Date(row.dueAt).toLocaleDateString("vi-VN") : "", row.fineAmount, row.finePaidAmount, row.fineWaivedAmount])];
+    const csv = String.fromCharCode(0xFEFF) + rows.map(row => row.map(quote).join(",")).join(String.fromCharCode(13, 10));
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a"); link.href = url; link.download = "phieu-muon-tra.csv"; link.click(); URL.revokeObjectURL(url);
+  });
   $("#reservation-rows")?.addEventListener("click", async event => {
     const button = event.target.closest("[data-action]");
     if (!button) return;
     try {
       const action = button.dataset.action, id = button.dataset.id;
       let result;
-      if (action === "borrow" || action === "return") result = await api(`/reservations/${id}/${action}`, { method: "POST" });
+      if (["approve", "reject", "cancel"].includes(action)) result = await api(`/admin/reservations/${id}/action`, { method: "POST", body: JSON.stringify({ action }) });
+      else if (action === "borrow" || action === "return") result = await api(`/reservations/${id}/${action}`, { method: "POST" });
       else if (action === "renew") result = await api(`/staff/reservations/${id}/renew`, { method: "POST" });
       else if (action === "payment") {
         const raw = prompt(`Số tiền cần thu (tối đa ${Number(button.dataset.balance).toLocaleString("vi-VN")} đồng):`, button.dataset.balance);
@@ -288,8 +342,8 @@
         const reason = prompt("Lý do miễn giảm:"); if (!reason?.trim()) return;
         result = await api(`/staff/reservations/${id}/fine/waive`, { method: "POST", body: JSON.stringify({ amount: Number(raw), reason }) });
       } else if (action === "remind") result = await api(`/staff/reservations/${id}/remind`, { method: "POST" });
-      say(result?.message || (action === "borrow" ? "Đã ghi nhận giao sách." : action === "return" ? "Đã ghi nhận trả sách." : action === "renew" ? "Đã gia hạn phiếu mượn." : "Đã cập nhật tiền phạt."));
-      await Promise.all([loadReservations(), loadBooks()]);
+      say(result?.message || ({ approve: "Đã duyệt và giữ sách cho bạn đọc.", reject: "Đã từ chối phiếu đặt mượn.", cancel: "Đã hủy phiếu giữ sách.", borrow: "Đã ghi nhận giao sách.", return: "Đã ghi nhận trả sách.", renew: "Đã gia hạn phiếu mượn.", payment: "Đã ghi nhận thu phạt.", waive: "Đã ghi nhận miễn giảm tiền phạt.", remind: "Đã gửi email nhắc trả sách." }[action] || "Đã cập nhật phiếu."));
+      await Promise.all([loadReservations(), loadBooks()]); renderDirectLoanChoices();
     } catch (error) { say(error.message, true); }
   });
 
@@ -309,7 +363,9 @@
       if ($("#reader-rows")) jobs.push(loadReaders());
       if ($("#book-rows")) jobs.push(loadBooks());
       if ($("#reservation-rows")) jobs.push(loadReservations());
+      if ($("#direct-loan-form")) jobs.push(loadReaders(), loadBooks());
       const results = await Promise.allSettled(jobs);
+      if ($("#direct-loan-form")) renderDirectLoanChoices();
       const failed = results.find(result => result.status === "rejected");
       if (failed) say(failed.reason.message, true);
     } catch (error) {

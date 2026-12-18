@@ -409,6 +409,72 @@ app.MapGet("/staff/reservations", async (string? status, IDbContextFactory<Libra
     var items = await query.OrderByDescending(r => r.CreatedAt).Take(250).ToListAsync(ct);
     return Results.Ok(items.Select(ToReservationDto));
 }).RequireAuthorization(policy => policy.RequireRole(RoleNames.Librarian, RoleNames.Admin));
+app.MapPost("/admin/reservations/{id:guid}/action", async (Guid id, ReservationAdminActionRequest request, IDbContextFactory<LibraryDbContext> factory, CancellationToken ct) =>
+{
+    var action = request.Action?.Trim().ToLowerInvariant();
+    if (action is not ("approve" or "reject" or "cancel")) return Results.BadRequest(new { error = "Thao tác phiếu không hợp lệ." });
+    await using var db = await factory.CreateDbContextAsync(ct);
+    await using var tx = await db.Database.BeginTransactionAsync(ct);
+    var item = await db.Reservations.FromSqlInterpolated($"SELECT * FROM \"Reservations\" WHERE \"Id\" = {id} FOR UPDATE").Include(r => r.Book).Include(r => r.User).ThenInclude(user => user.Cards).FirstOrDefaultAsync(ct);
+    if (item is null) return Results.NotFound();
+    if (action == "approve")
+    {
+        if (item.Status != ReservationStatus.Pending) return Results.Conflict(new { error = "Chỉ duyệt được phiếu đang chờ." });
+        var book = await db.Books.FromSqlInterpolated($"SELECT * FROM \"Books\" WHERE \"Id\" = {item.BookId} FOR UPDATE").FirstAsync(ct);
+        if (!item.User.IsActive || !item.User.Cards.Any(card => card.Status == "Active" && card.ExpiresAt > DateTimeOffset.UtcNow)) return Results.Conflict(new { error = "Tài khoản hoặc thẻ bạn đọc chưa đủ điều kiện." });
+        if (book.AvailableCopies <= 0) return Results.Conflict(new { error = "Sách hiện không còn bản để giữ." });
+        book.AvailableCopies--;
+        item.Status = ReservationStatus.Reserved;
+    }
+    else if (action == "reject")
+    {
+        if (item.Status != ReservationStatus.Pending) return Results.Conflict(new { error = "Chỉ từ chối được phiếu đang chờ." });
+        item.Status = ReservationStatus.Rejected;
+    }
+    else
+    {
+        if (item.Status is not (ReservationStatus.Pending or ReservationStatus.Reserved)) return Results.Conflict(new { error = "Chỉ hủy được phiếu đang chờ hoặc đã giữ sách." });
+        if (item.Status == ReservationStatus.Reserved)
+        {
+            var book = await db.Books.FromSqlInterpolated($"SELECT * FROM \"Books\" WHERE \"Id\" = {item.BookId} FOR UPDATE").FirstAsync(ct);
+            book.AvailableCopies = Math.Min(book.TotalCopies, book.AvailableCopies + 1);
+        }
+        item.Status = ReservationStatus.Cancelled;
+    }
+    item.UpdatedAt = DateTimeOffset.UtcNow;
+    await db.SaveChangesAsync(ct);
+    await tx.CommitAsync(ct);
+    return Results.Ok(ToReservationDto(item));
+}).RequireAuthorization(policy => policy.RequireRole(RoleNames.Admin));
+app.MapPost("/admin/reservations/direct", async (DirectLoanRequest request, IDbContextFactory<LibraryDbContext> factory, CancellationToken ct) =>
+{
+    if (request.UserId == Guid.Empty || request.BookId == Guid.Empty) return Results.BadRequest(new { error = "Chọn bạn đọc và đầu sách." });
+    await using var db = await factory.CreateDbContextAsync(ct);
+    await using var tx = await db.Database.BeginTransactionAsync(ct);
+    var reader = await db.Users.Include(user => user.Cards).FirstOrDefaultAsync(user => user.Id == request.UserId && user.Role == RoleNames.Reader, ct);
+    if (reader is null) return Results.NotFound(new { error = "Không tìm thấy bạn đọc." });
+    if (!reader.IsActive || !reader.Cards.Any(card => card.Status == "Active" && card.ExpiresAt > DateTimeOffset.UtcNow)) return Results.Conflict(new { error = "Tài khoản hoặc thẻ bạn đọc chưa đủ điều kiện." });
+    var unpaidFine = await db.Reservations.Where(row => row.UserId == reader.Id).SumAsync(row => (decimal?)(row.FineAmount - row.FinePaidAmount - row.FineWaivedAmount), ct) ?? 0m;
+    if (unpaidFine > 0) return Results.Conflict(new { error = $"Bạn đọc còn nợ phạt {unpaidFine:N0} đồng." });
+    var maximumLoans = reader.ReaderType == "Faculty" ? 10 : reader.ReaderType == "Guest" ? 3 : 5;
+    var activeLoans = await db.Reservations.CountAsync(row => row.UserId == reader.Id && (row.Status == ReservationStatus.Pending || row.Status == ReservationStatus.Reserved || row.Status == ReservationStatus.Borrowed), ct);
+    if (activeLoans >= maximumLoans) return Results.Conflict(new { error = "Bạn đọc đã đạt giới hạn mượn." });
+    var book = await db.Books.FromSqlInterpolated($"SELECT * FROM \"Books\" WHERE \"Id\" = {request.BookId} FOR UPDATE").FirstOrDefaultAsync(ct);
+    if (book is null || book.IsHidden) return Results.NotFound(new { error = "Không tìm thấy đầu sách." });
+    if (book.AvailableCopies <= 0) return Results.Conflict(new { error = "Sách hiện không còn bản sẵn có." });
+    var now = DateTimeOffset.UtcNow;
+    var loanDays = reader.ReaderType == "Faculty" ? 30 : reader.ReaderType == "Guest" ? 7 : 14;
+    var dueAt = request.DueDate is { } dueDate
+        ? new DateTimeOffset(DateTime.SpecifyKind(dueDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc))
+        : now.AddDays(loanDays);
+    if (dueAt <= now) return Results.BadRequest(new { error = "Hạn trả phải là ngày trong tương lai." });
+    book.AvailableCopies--;
+    var reservation = new Reservation { Id = Guid.NewGuid(), BookId = book.Id, Book = book, UserId = reader.Id, User = reader, Status = ReservationStatus.Borrowed, CreatedAt = now, UpdatedAt = now, DueAt = dueAt };
+    db.Reservations.Add(reservation);
+    await db.SaveChangesAsync(ct);
+    await tx.CommitAsync(ct);
+    return Results.Created($"/reservations/{reservation.Id}", ToReservationDto(reservation));
+}).RequireAuthorization(policy => policy.RequireRole(RoleNames.Admin));
 app.MapGet("/users", async (IDbContextFactory<LibraryDbContext> factory, CancellationToken ct) =>
 {
     await using var db = await factory.CreateDbContextAsync(ct);

@@ -38,6 +38,8 @@ public sealed record BookDto(
 public sealed record UserDto(Guid Id, string Name, string Email, string Phone);
 
 public sealed record CreateReservationRequest(Guid UserId, Guid BookId);
+public sealed record DirectLoanRequest(Guid UserId, Guid BookId, DateOnly? DueDate = null);
+public sealed record ReservationAdminActionRequest(string Action);
 public sealed record RegisterUserRequest(string Name, string Email, string Phone, string Password);
 public sealed record BookWriteRequest(string Title, string Author, string Category, int PublishedYear, int TotalCopies, string CoverKey, string Tag, string Description, string Isbn = "", string Publisher = "", string Language = "", decimal CoverPrice = 0, bool IsHidden = false);
 public sealed record ReaderAdminDto(Guid Id, string Name, string Email, string Phone, string Role, bool IsActive, string StudentCode, string ClassName, string ReaderType, string LibraryCardNumber, DateTimeOffset? LibraryCardIssuedAt, DateTimeOffset? LibraryCardExpiresAt, string CardStatus, string LockedReason, DateOnly? DateOfBirth, string PhotoUrl, string Department, string Address, int MaximumLoans, int LoanDays, int CurrentLoans, decimal OutstandingFine);
